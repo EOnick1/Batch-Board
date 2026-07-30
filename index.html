@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Batches">
+<meta name="theme-color" content="#F1ECE0">
+<title>Everyday Oil — Batch Numbers In Use</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F1ECE0; --card:#FBFAF4; --line:#D9D2C2; --ink:#1C1A15; --ink-dim:#8A8172;
+    --alert:#C0402E; --ok:#4a7c59; --err:#b4593f;
+    --mono:'Space Mono','Courier New',monospace; --disp:'Helvetica Neue',Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--bg);color:var(--ink);font-family:var(--mono);font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+    overscroll-behavior:none;
+    display:flex;flex-direction:column;height:100dvh;overflow:hidden;
+    padding:clamp(14px,2.2vh,26px) clamp(16px,2.2vw,30px)}
+
+  header{flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;
+    padding-bottom:clamp(10px,1.6vh,16px);border-bottom:1.5px solid var(--ink);margin-bottom:clamp(12px,1.8vh,22px)}
+  .brand{display:flex;align-items:center;gap:14px}
+  .mark{height:clamp(40px,6.4vh,60px);width:auto;display:block}
+  .eyebrow{font-size:clamp(10px,1.5vh,13px);letter-spacing:.32em;color:var(--ink-dim);text-transform:uppercase;margin-bottom:3px}
+  h1{font-family:var(--disp);font-weight:800;letter-spacing:-.01em;font-size:clamp(20px,3.6vh,36px);line-height:.95;text-transform:uppercase}
+  .status-line{display:flex;align-items:center;gap:16px;font-size:clamp(10px,1.5vh,14px);color:var(--ink-dim)}
+  .clock{font-family:var(--disp);font-weight:700;font-size:clamp(20px,3.4vh,32px);color:var(--ink)}
+  .live{display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:.1em}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(74,124,89,.5);animation:pulse 2.4s infinite}
+  .dot.err{background:var(--err);animation:none}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(74,124,89,.5)}70%{box-shadow:0 0 0 9px rgba(74,124,89,0)}100%{box-shadow:0 0 0 0 rgba(74,124,89,0)}}
+  @keyframes flash{0%,100%{opacity:1}50%{opacity:.3}}
+
+  #board{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:clamp(10px,1.5vh,16px)}
+  .row{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(190px,1fr) 3fr auto;align-items:center;
+    gap:clamp(14px,2.4vw,34px);background:var(--card);border:1.5px solid var(--line);
+    border-left:7px solid var(--c,var(--ink-dim));border-radius:8px;padding:0 clamp(20px,2.4vw,36px)}
+  .row.diff{border-color:var(--alert);box-shadow:inset 0 0 0 2px var(--alert)}
+  .blendcell{display:flex;align-items:center;gap:13px;min-width:0}
+  .swatch{width:clamp(18px,2.6vh,26px);height:clamp(18px,2.6vh,26px);border-radius:50%;
+    background:var(--c,var(--ink-dim));border:1.5px solid rgba(0,0,0,.18);flex:none}
+  .bname{font-weight:700;font-size:clamp(18px,3.4vh,34px);text-transform:uppercase;letter-spacing:.04em;line-height:1;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .batchcell{display:flex;flex-direction:column;justify-content:center;gap:clamp(4px,.8vh,8px);min-width:0}
+  .batch{font-family:var(--disp);font-weight:800;font-size:clamp(40px,9vh,96px);line-height:.88;letter-spacing:.01em}
+  .auxline{font-weight:700;font-size:clamp(16px,3.2vh,32px);color:var(--alert);line-height:1}
+  .auxlbl{text-transform:uppercase;letter-spacing:.12em;font-size:.6em;opacity:.95;margin-right:.5em}
+  .difftag{justify-self:end;background:var(--alert);color:#FBFAF4;font-weight:700;
+    font-size:clamp(11px,1.9vh,16px);text-transform:uppercase;letter-spacing:.12em;
+    padding:9px 16px;border-radius:999px;white-space:nowrap;animation:flash 1.4s ease-in-out infinite}
+
+  .config{flex:none;margin-top:clamp(12px,1.8vh,20px);padding-top:16px;border-top:1.5px solid var(--ink);color:var(--ink-dim);font-size:13px}
+  .config label{font-weight:700;color:var(--ink);text-transform:uppercase;letter-spacing:.12em;font-size:12px}
+  .config .row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .config input{flex:1;min-width:260px;background:var(--card);border:1.5px solid var(--line);
+    color:var(--ink);border-radius:4px;padding:13px 14px;font-size:13px;font-family:var(--mono)}
+  .config input:focus{outline:none;border-color:var(--ink)}
+  .config button{background:var(--ink);color:var(--bg);border:0;border-radius:4px;padding:13px 26px;
+    font-weight:700;font-size:13px;cursor:pointer;font-family:var(--mono);text-transform:uppercase;letter-spacing:.12em}
+  .hint{margin-top:12px;line-height:1.6;max-width:80ch}
+  .hint code{background:var(--card);border:1px solid var(--line);padding:1px 6px;border-radius:3px;color:var(--ink);font-size:12px}
+  .msg{margin-top:9px;font-weight:700;color:var(--ink)}.msg.err{color:var(--err)}
+  .empty{text-align:center;color:var(--ink-dim);padding:40px;font-size:16px}
+  @media (prefers-reduced-motion:reduce){.dot,.difftag{animation:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 64 104" xmlns="http://www.w3.org/2000/svg" aria-label="Everyday Oil">
+      <g fill="#804A2B">
+        <rect x="23" y="6" width="18" height="7" rx="2"/>
+        <rect x="26" y="12" width="12" height="8"/>
+        <rect x="11" y="19" width="42" height="80" rx="10"/>
+      </g>
+      <text x="32" y="70" text-anchor="middle" textLength="36" lengthAdjust="spacingAndGlyphs"
+            font-family="Helvetica Neue,Arial,sans-serif" font-weight="800" font-size="34" fill="#F1ECE0">EO</text>
+    </svg>
+    <div>
+      <div class="eyebrow">Everyday Oil</div>
+      <h1>Batch Numbers In Use</h1>
+    </div>
+  </div>
+  <div class="status-line">
+    <span class="clock" id="clock">--:--</span>
+    <span class="live"><span class="dot" id="dot"></span><span id="updated">loading</span></span>
+  </div>
+</header>
+
+<div class="board" id="board"></div>
+
+<div class="config" id="config">
+  <label for="url">Connect the sheet (published CSV link)</label>
+  <div class="row2">
+    <input id="url" type="text" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?gid=…&single=true&output=csv">
+    <button id="connect">Connect</button>
+  </div>
+  <div class="msg" id="msg">Showing sample data — paste a link above to go live.</div>
+  <div class="hint">
+    Sheet columns (row 1 headers): <code>Blend</code> · <code>Main</code> · <code>Aux</code>.
+    Aux only shows when it differs from Main — then the row outlines red with a Different flag. Refreshes every 30 seconds.
+  </div>
+</div>
+
+<script>
+  const SHEET_CSV_URL = "";
+  const REFRESH_MS = 30000;
+
+  const BLENDS={
+    MS:{c:"#DDA524", names:["mainstay"]},
+    WF:{c:"#BE6A45", names:["warm feelings","warm"]},
+    EM:{c:"#6E8AA6", names:["early morning","early"]},
+    BL:{c:"#9B9384", names:["baseline"]},
+    CA:{c:"#2F6E3E", names:["camp"]},
+  };
+  function blendColor(v){
+    const s=(v||"").trim().toLowerCase(), key=(v||"").trim().slice(0,2).toUpperCase();
+    if(BLENDS[key]) return BLENDS[key].c;
+    for(const k in BLENDS){ if(BLENDS[k].names.some(n=>s.includes(n))) return BLENDS[k].c; }
+    return "#8A8172";
+  }
+
+  const SAMPLE=[
+    {Blend:"Mainstay",      Main:"MS26207", Aux:"MS26207"},
+    {Blend:"Warm Feelings", Main:"WF26207", Aux:"WF26205"},
+    {Blend:"Early Morning", Main:"EM26207", Aux:"EM26207"},
+    {Blend:"Baseline",      Main:"BL26206", Aux:"BL26206"},
+    {Blend:"Camp",          Main:"CP26207", Aux:"CP26207"},
+  ];
+
+  const board=document.getElementById("board"),
+        msg=document.getElementById("msg"),
+        dot=document.getElementById("dot"),
+        updated=document.getElementById("updated");
+  let liveUrl=SHEET_CSV_URL;
+  const esc=s=>(s??"").toString().replace(/[&<>]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[m]));
+  const field=(r,names)=>{for(const k in r){if(names.includes(k.trim().toLowerCase()))return (r[k]??"").toString();}return "";};
+
+  function render(rows){
+    rows=rows.filter(r=>field(r,["blend"]).trim()!=="");
+    if(!rows.length){board.innerHTML='<div class="empty">No blends found. Check the sheet has data and a Blend column.</div>';return;}
+    board.innerHTML=rows.map(r=>{
+      const blend=field(r,["blend"]).trim();
+      const main=field(r,["main","main line","main lines","main line batch"]).trim();
+      const aux =field(r,["aux","aux line","aux lines","aux line batch"]).trim();
+      const diff = main!=="" && aux!=="" && main.toUpperCase()!==aux.toUpperCase();
+      const c=blendColor(blend);
+      return `<div class="row${diff?' diff':''}" style="--c:${c}">
+        <div class="blendcell"><span class="swatch"></span><span class="bname">${esc(blend)}</span></div>
+        <div class="batchcell">
+          <span class="batch">${esc(main)||'—'}</span>
+          ${diff?`<span class="auxline"><span class="auxlbl">Aux lines</span>${esc(aux)}</span>`:''}
+        </div>
+        ${diff?'<span class="difftag">⚠ Different</span>':'<span></span>'}
+      </div>`;
+    }).join("");
+  }
+
+  function parseCSV(t){
+    const rows=[];let row=[],cur="",q=false;
+    for(let i=0;i<t.length;i++){const ch=t[i];
+      if(q){if(ch==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}
+      else{if(ch==='"')q=true;else if(ch===","){row.push(cur);cur=""}
+        else if(ch==="\n"){row.push(cur);rows.push(row);row=[];cur=""}else if(ch!=="\r")cur+=ch}}
+    if(cur.length||row.length){row.push(cur);rows.push(row)}
+    const head=rows.shift().map(h=>h.trim());
+    return rows.map(r=>{const o={};head.forEach((h,i)=>o[h]=(r[i]||"").trim());return o});
+  }
+
+  async function load(){
+    if(!liveUrl){render(SAMPLE);mark(true,"Sample");return;}
+    try{
+      const res=await fetch(liveUrl+(liveUrl.includes("?")?"&":"?")+"t="+Date.now());
+      if(!res.ok)throw new Error("HTTP "+res.status);
+      render(parseCSV(await res.text()));mark(true,"Live");
+    }catch(e){mark(false,"Offline");msg.className="msg err";
+      msg.textContent="Couldn't load the sheet. Make sure it's Published to web as CSV. "+e.message;}
+  }
+  function mark(ok,label){dot.className=ok?"dot":"dot err";
+    updated.textContent=(label?label+" · ":"")+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});}
+
+  // clean kiosk display once a link is baked in: hide the setup box
+  if(SHEET_CSV_URL) document.getElementById("config").style.display="none";
+  document.getElementById("connect").addEventListener("click",()=>{
+    liveUrl=document.getElementById("url").value.trim();
+    msg.className="msg";msg.textContent=liveUrl?"Connecting…":"Cleared — showing sample data.";load();});
+  const tick=()=>document.getElementById("clock").textContent=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+  tick();setInterval(tick,1000);
+  document.getElementById("url").value=SHEET_CSV_URL;load();setInterval(load,REFRESH_MS);
+</script>
+</body>
+</html>
