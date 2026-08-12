@@ -52,9 +52,17 @@
   .bname{font-weight:700;font-size:clamp(18px,3.4vh,34px);text-transform:uppercase;letter-spacing:.04em;line-height:1;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .batchcell{display:flex;flex-direction:column;justify-content:center;gap:clamp(4px,.8vh,8px);min-width:0}
-  .batch{font-family:var(--disp);font-weight:800;font-size:clamp(40px,9vh,96px);line-height:.88;letter-spacing:.01em}
-  .auxline{font-weight:700;font-size:clamp(16px,3.2vh,32px);color:var(--alert);line-height:1}
-  .auxlbl{text-transform:uppercase;letter-spacing:.12em;font-size:.6em;opacity:.95;margin-right:.5em}
+  .batchmain{display:flex;flex-direction:column;gap:6px}
+  .batchaux{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+  .batch{font-family:var(--disp);font-weight:800;font-size:clamp(38px,8vh,86px);line-height:.9;letter-spacing:.01em}
+  .batch.sm{font-size:clamp(24px,4.6vh,44px)}
+  .row.diff .batchaux .batch{color:var(--alert)}
+  .auxlbl{text-transform:uppercase;letter-spacing:.12em;font-size:clamp(10px,1.6vh,14px);color:var(--ink-dim);font-weight:700}
+  .oilbar{height:clamp(9px,1.4vh,13px);background:#E7E1D2;border-radius:999px;overflow:hidden;max-width:520px}
+  .oilbar>span{display:block;height:100%;border-radius:999px;background:var(--c);transition:width .6s ease}
+  .row.diff .batchaux .oilbar>span{background:var(--alert)}
+  .pct{font-size:clamp(12px,1.9vh,17px);color:var(--ink-dim);font-weight:700;letter-spacing:.03em}
+  .pct b{color:var(--ink)}
   .difftag{justify-self:end;background:var(--alert);color:#FBFAF4;font-weight:700;
     font-size:clamp(11px,1.9vh,16px);text-transform:uppercase;letter-spacing:.12em;
     padding:9px 16px;border-radius:999px;white-space:nowrap;animation:flash 1.4s ease-in-out infinite}
@@ -114,11 +122,11 @@
   }
 
   const SAMPLE=[
-    {Blend:"Mainstay",      Main:"MS26207", Aux:"MS26207"},
-    {Blend:"Warm Feelings", Main:"WF26207", Aux:"WF26205"},
-    {Blend:"Early Morning", Main:"EM26207", Aux:"EM26207"},
-    {Blend:"Baseline",      Main:"BL26206", Aux:"BL26206"},
-    {Blend:"Camp",          Main:"CP26207", Aux:"CP26207"},
+    {Blend:"Mainstay",      Main:"126176", Aux:"", "Main % Remaining":"62%"},
+    {Blend:"Warm Feelings", Main:"526176", Aux:"", "Main % Remaining":"38%"},
+    {Blend:"Early Morning", Main:"626133", Aux:"626130", "Main % Remaining":"55%", "Aux % Remaining":"12%"},
+    {Blend:"Baseline",      Main:"226084", Aux:"", "Main % Remaining":"81%"},
+    {Blend:"Camp",          Main:"826064", Aux:"", "Main % Remaining":"27%"},
   ];
 
   const board=document.getElementById("board"),
@@ -127,6 +135,8 @@
   let liveUrl=SHEET_CSV_URL;
   const esc=s=>(s??"").toString().replace(/[&<>]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[m]));
   const field=(r,names)=>{for(const k in r){if(names.includes(k.trim().toLowerCase()))return (r[k]??"").toString();}return "";};
+
+  const pctNum=v=>{v=(v||"").toString().trim();if(v==="")return null;const has=v.includes("%");let n=parseFloat(v.replace(/[^0-9.\-]/g,""));if(isNaN(n))return null;if(!has&&n<=1)n=n*100;return Math.max(0,Math.min(100,n));};
 
   function render(rows){
     rows=rows.filter(r=>field(r,["blend"]).trim()!=="");
@@ -137,11 +147,22 @@
       const aux =field(r,["aux","aux line","aux lines","aux line batch"]).trim();
       const diff = main!=="" && aux!=="" && main.toUpperCase()!==aux.toUpperCase();
       const c=blendColor(blend);
+      const mp=pctNum(field(r,["main % remaining","main remaining","main %","% remaining","remaining"]));
+      const ap=pctNum(field(r,["aux % remaining","aux remaining","aux %"]));
+      const bar=(p)=> p===null ? '' :
+        `<div class="oilbar"><span style="width:${p}%"></span></div><div class="pct"><b>${Math.round(p)}%</b> remaining</div>`;
       return `<div class="row${diff?' diff':''}" style="--c:${c}">
         <div class="blendcell"><span class="swatch"></span><span class="bname">${esc(blend)}</span></div>
         <div class="batchcell">
-          <span class="batch">${esc(main)||'—'}</span>
-          ${diff?`<span class="auxline"><span class="auxlbl">Aux lines</span>${esc(aux)}</span>`:''}
+          <div class="batchmain">
+            <span class="batch">${esc(main)||'—'}</span>
+            ${main?bar(mp):''}
+          </div>
+          ${diff?`<div class="batchaux">
+            <span class="auxlbl">Aux lines</span>
+            <span class="batch sm">${esc(aux)}</span>
+            ${bar(ap)}
+          </div>`:''}
         </div>
         ${diff?'<span class="difftag">⚠ Different</span>':'<span></span>'}
       </div>`;
