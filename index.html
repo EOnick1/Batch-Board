@@ -142,12 +142,13 @@
       const ap=pctNum(field(r,["aux % remaining","aux remaining","aux %"]));
       const bar=(p)=> p===null ? '' :
         `<div class="oilbar"><span style="width:${p}%"></span></div><div class="pct"><b>${Math.round(p)}%</b> remaining</div>`;
-      const col=(lbl,batch,p)=>`<div class="linecol"><span class="linelbl">${lbl}</span><span class="batch">${esc(batch)||'—'}</span>${batch?bar(p):''}</div>`;
+      const col=(lbl,batch,p)=>`<div class="linecol">${lbl?`<span class="linelbl">${lbl}</span>`:''}<span class="batch">${esc(batch)||'—'}</span>${batch?bar(p):''}</div>`;
+      const both = main!=="" && aux!=="";
       return `<div class="row" style="--c:${c}">
         <div class="blendcell"><span class="swatch"></span><span class="bname">${esc(blend)}</span></div>
         <div class="batchcell">
-          ${col("Main Line",main,mp)}
-          ${aux?col("Aux",aux,ap):''}
+          ${col(both?"Main Line":"",main,mp)}
+          ${aux?col(both?"Aux":"",aux,ap):''}
         </div>
       </div>`;
     }).join("");
