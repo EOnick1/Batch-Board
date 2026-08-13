@@ -42,30 +42,22 @@
   @keyframes flash{0%,100%{opacity:1}50%{opacity:.3}}
 
   #board{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:clamp(10px,1.5vh,16px)}
-  .row{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(190px,1fr) 3fr auto;align-items:center;
+  .row{flex:1 1 0;min-height:0;display:grid;grid-template-columns:minmax(180px,1fr) 3fr;align-items:center;
     gap:clamp(14px,2.4vw,34px);background:var(--card);border:1.5px solid var(--line);
     border-left:7px solid var(--c,var(--ink-dim));border-radius:8px;padding:0 clamp(20px,2.4vw,36px)}
-  .row.diff{border-color:var(--alert);box-shadow:inset 0 0 0 2px var(--alert)}
   .blendcell{display:flex;align-items:center;gap:13px;min-width:0}
   .swatch{width:clamp(18px,2.6vh,26px);height:clamp(18px,2.6vh,26px);border-radius:50%;
     background:var(--c,var(--ink-dim));border:1.5px solid rgba(0,0,0,.18);flex:none}
   .bname{font-weight:700;font-size:clamp(18px,3.4vh,34px);text-transform:uppercase;letter-spacing:.04em;line-height:1;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .batchcell{display:flex;flex-direction:column;justify-content:center;gap:clamp(4px,.8vh,8px);min-width:0}
-  .batchmain{display:flex;flex-direction:column;gap:6px}
-  .batchaux{display:flex;flex-direction:column;gap:6px;margin-top:14px}
-  .batch{font-family:var(--disp);font-weight:800;font-size:clamp(38px,8vh,86px);line-height:.9;letter-spacing:.01em}
-  .batch.sm{font-size:clamp(24px,4.6vh,44px)}
-  .row.diff .batchaux .batch{color:var(--alert)}
-  .auxlbl{text-transform:uppercase;letter-spacing:.12em;font-size:clamp(10px,1.6vh,14px);color:var(--ink-dim);font-weight:700}
-  .oilbar{height:clamp(9px,1.4vh,13px);background:#E7E1D2;border-radius:999px;overflow:hidden;max-width:520px}
+  .batchcell{display:flex;gap:clamp(24px,4vw,64px);align-items:flex-start}
+  .linecol{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+  .linelbl{text-transform:uppercase;letter-spacing:.12em;font-size:clamp(11px,1.7vh,15px);color:var(--ink-dim);font-weight:700}
+  .batch{font-family:var(--disp);font-weight:800;font-size:clamp(32px,6.6vh,70px);line-height:.9;letter-spacing:.01em}
+  .oilbar{height:clamp(9px,1.4vh,13px);background:#E7E1D2;border-radius:999px;overflow:hidden;max-width:100%}
   .oilbar>span{display:block;height:100%;border-radius:999px;background:var(--c);transition:width .6s ease}
-  .row.diff .batchaux .oilbar>span{background:var(--alert)}
   .pct{font-size:clamp(12px,1.9vh,17px);color:var(--ink-dim);font-weight:700;letter-spacing:.03em}
   .pct b{color:var(--ink)}
-  .difftag{justify-self:end;background:var(--alert);color:#FBFAF4;font-weight:700;
-    font-size:clamp(11px,1.9vh,16px);text-transform:uppercase;letter-spacing:.12em;
-    padding:9px 16px;border-radius:999px;white-space:nowrap;animation:flash 1.4s ease-in-out infinite}
 
   .config{flex:none;margin-top:clamp(12px,1.8vh,20px);padding-top:16px;border-top:1.5px solid var(--ink);color:var(--ink-dim);font-size:13px}
   .config label{font-weight:700;color:var(--ink);text-transform:uppercase;letter-spacing:.12em;font-size:12px}
@@ -79,7 +71,7 @@
   .hint code{background:var(--card);border:1px solid var(--line);padding:1px 6px;border-radius:3px;color:var(--ink);font-size:12px}
   .msg{margin-top:9px;font-weight:700;color:var(--ink)}.msg.err{color:var(--err)}
   .empty{text-align:center;color:var(--ink-dim);padding:40px;font-size:16px}
-  @media (prefers-reduced-motion:reduce){.dot,.difftag{animation:none}}
+  @media (prefers-reduced-motion:reduce){.dot{animation:none}}
 </style>
 </head>
 <body>
@@ -124,7 +116,7 @@
   const SAMPLE=[
     {Blend:"Mainstay",      Main:"126176", Aux:"", "Main % Remaining":"62%"},
     {Blend:"Warm Feelings", Main:"526176", Aux:"", "Main % Remaining":"38%"},
-    {Blend:"Early Morning", Main:"626133", Aux:"626130", "Main % Remaining":"55%", "Aux % Remaining":"12%"},
+    {Blend:"Early Morning", Main:"626133", Aux:"626130", "Main % Remaining":"55%", "Aux % Remaining":"33%"},
     {Blend:"Baseline",      Main:"226084", Aux:"", "Main % Remaining":"81%"},
     {Blend:"Camp",          Main:"826064", Aux:"", "Main % Remaining":"27%"},
   ];
@@ -145,26 +137,18 @@
       const blend=field(r,["blend"]).trim();
       const main=field(r,["main","main line","main lines","main line batch"]).trim();
       const aux =field(r,["aux","aux line","aux lines","aux line batch"]).trim();
-      const diff = main!=="" && aux!=="" && main.toUpperCase()!==aux.toUpperCase();
       const c=blendColor(blend);
       const mp=pctNum(field(r,["main % remaining","main remaining","main %","% remaining","remaining"]));
       const ap=pctNum(field(r,["aux % remaining","aux remaining","aux %"]));
       const bar=(p)=> p===null ? '' :
         `<div class="oilbar"><span style="width:${p}%"></span></div><div class="pct"><b>${Math.round(p)}%</b> remaining</div>`;
-      return `<div class="row${diff?' diff':''}" style="--c:${c}">
+      const col=(lbl,batch,p)=>`<div class="linecol"><span class="linelbl">${lbl}</span><span class="batch">${esc(batch)||'—'}</span>${batch?bar(p):''}</div>`;
+      return `<div class="row" style="--c:${c}">
         <div class="blendcell"><span class="swatch"></span><span class="bname">${esc(blend)}</span></div>
         <div class="batchcell">
-          <div class="batchmain">
-            <span class="batch">${esc(main)||'—'}</span>
-            ${main?bar(mp):''}
-          </div>
-          ${diff?`<div class="batchaux">
-            <span class="auxlbl">Aux lines</span>
-            <span class="batch sm">${esc(aux)}</span>
-            ${bar(ap)}
-          </div>`:''}
+          ${col("Main Line",main,mp)}
+          ${aux?col("Aux",aux,ap):''}
         </div>
-        ${diff?'<span class="difftag">⚠ Different</span>':'<span></span>'}
       </div>`;
     }).join("");
   }
